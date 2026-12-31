@@ -17,8 +17,29 @@ function Sparkline({points,down=false}) {
 }
 function App(){
  const [mode,setMode]=useState('markets'),[now,setNow]=useState(new Date()),[brightness,setBrightness]=useState(78),[night,setNight]=useState(false),[settings,setSettings]=useState(false),[fullscreen,setFullscreen]=useState(false),[message,setMessage]=useState('WELCOME TO RADAR TICKER'),[speed,setSpeed]=useState(24)
- const [watch,setWatch]=useState(initialMarkets)
+ const [watch,setWatch]=useState(initialMarkets),[apiUrl,setApiUrl]=useState(localStorage.getItem('radarQuotesApi')||''),[feedState,setFeedState]=useState('NOT CONNECTED'),[lastUpdated,setLastUpdated]=useState('')
  useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t)},[])
+ useEffect(()=>{
+  if(!apiUrl.trim()){setFeedState('NOT CONNECTED');return}
+  let active=true;
+  const load=async()=>{
+   try{
+    const base=apiUrl.trim().replace(/\/$/,'');
+    const res=await fetch(base+'/api/quotes',{headers:{Accept:'application/json'}});
+    const body=await res.json();
+    if(!res.ok)throw new Error(body.error||'Quote service error');
+    if(!active)return;
+    setWatch(prev=>prev.map(item=>{
+     const q=body.quotes?.[item.symbol];
+     if(!q||!Number.isFinite(Number(q.price)))return item;
+     const p=Number(q.price),ch=Number(q.change||0),up=ch>=0;
+     return {...item,price:(item.symbol==='SILVER'||item.symbol==='PRISMOYO'?'₹ ':'')+p.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),change:(up?'+':'')+ch.toFixed(2),up,live:true};
+    }));
+    setFeedState('UPSTOX LIVE');setLastUpdated(new Date(body.fetchedAt||Date.now()).toLocaleTimeString('en-IN'));
+   }catch(e){if(active)setFeedState('FEED ERROR: '+e.message)}
+  };
+  load();const timer=setInterval(load,5000);return()=>{active=false;clearInterval(timer)}
+ },[apiUrl])
  useEffect(()=>{document.documentElement.style.setProperty('--glow',brightness/100);},[brightness])
  const time=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false}), date=now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
  const toggleFullscreen=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();setFullscreen(!fullscreen)}
@@ -26,7 +47,7 @@ function App(){
  return <div className="app">
   <header className="topbar"><a className="brand" href="#home"><span className="brand-dot"/> radar<span className="brand-green">.</span></a><div className="top-actions"><span className="status"><i/> DISPLAY ONLINE</span><button className="icon-btn" onClick={()=>setSettings(true)} aria-label="Settings"><Settings2 size={19}/></button></div></header>
   <main id="home">
-   <section className="intro"><div><div className="eyebrow">YOUR DESK. YOUR WORLD.</div><h1>Everything you follow.<br/><em>One display.</em></h1><p className="sub">A pixel-perfect ticker for markets, match days and everyday moments.</p></div><div className="intro-actions"><button className="outline-btn" onClick={toggleFullscreen}><Maximize2 size={16}/> {fullscreen?'Exit fullscreen':'Fullscreen'}</button><span className="demo-pill">DEMO DATA</span></div></section>
+   <section className="intro"><div><div className="eyebrow">YOUR DESK. YOUR WORLD.</div><h1>Everything you follow.<br/><em>One display.</em></h1><p className="sub">A pixel-perfect ticker for markets, match days and everyday moments.</p></div><div className="intro-actions"><button className="outline-btn" onClick={toggleFullscreen}><Maximize2 size={16}/> {fullscreen?'Exit fullscreen':'Fullscreen'}</button><span className="demo-pill">{feedState}</span></div></section>
    <section className="device-wrap">
     <div className="device-top"><span><span className="live-dot"/> RADAR / DESK DISPLAY</span><span>WI-FI <Wifi size={13}/></span></div>
     <div className="device" style={{filter:night?'brightness(.55)':'brightness(1)'}}>
@@ -49,8 +70,8 @@ function App(){
    </section>
    <section className="features"><div><span className="eyebrow">BUILT FOR YOUR ROUTINE</span><h2>Quietly useful.<br/>Always in view.</h2></div><div className="feature-list"><div><span>01</span><b>Pixel-perfect aesthetic</b><p>Dot-matrix texture, restrained glow and high-contrast colour.</p></div><div><span>02</span><b>One-tap display modes</b><p>Switch between markets, clock, cricket and custom messages.</p></div><div><span>03</span><b>Made for every screen</b><p>Responsive layout with a distraction-free fullscreen view.</p></div></div></section>
   </main>
-  <footer><a className="brand" href="#home">radar<span className="brand-green">.</span></a><span>YOUR WORLD, ON ONE DISPLAY.</span><span>OTHER MARKET VALUES ARE DEMO DATA • ORAVEL IS LAST CLOSE.</span></footer>
-  {settings&&<div className="scrim" onClick={()=>setSettings(false)}><aside className="settings" onClick={e=>e.stopPropagation()}><div className="settings-head"><div><span className="eyebrow">PREFERENCES</span><h2>Display settings</h2></div><button className="icon-btn" onClick={()=>setSettings(false)}><X size={19}/></button></div><label>BRIGHTNESS <b>{brightness}%</b></label><input type="range" min="20" max="100" value={brightness} onChange={e=>setBrightness(+e.target.value)}/><div className="setting-row"><div><b>Night dimming</b><small>Dim the display for a softer evening look.</small></div><button className={'toggle '+(night?'on':'')} onClick={()=>setNight(!night)}><span/></button></div><label>SCROLL SPEED</label><input type="range" min="10" max="50" value={speed} onChange={e=>setSpeed(+e.target.value)}/><p className="settings-note">Market, cricket and weather values are illustrative demo data. Connect an authorised data provider to enable live feeds.</p></aside></div>}
+  <footer><a className="brand" href="#home">radar<span className="brand-green">.</span></a><span>YOUR WORLD, ON ONE DISPLAY.</span><span>PERSONAL USE • UPSTOX QUOTES WHEN CONNECTED</span></footer>
+  {settings&&<div className="scrim" onClick={()=>setSettings(false)}><aside className="settings" onClick={e=>e.stopPropagation()}><div className="settings-head"><div><span className="eyebrow">PREFERENCES</span><h2>Display settings</h2></div><button className="icon-btn" onClick={()=>setSettings(false)}><X size={19}/></button></div><label>BRIGHTNESS <b>{brightness}%</b></label><input type="range" min="20" max="100" value={brightness} onChange={e=>setBrightness(+e.target.value)}/><div className="setting-row"><div><b>Night dimming</b><small>Dim the display for a softer evening look.</small></div><button className={'toggle '+(night?'on':'')} onClick={()=>setNight(!night)}><span/></button></div><label>SCROLL SPEED</label><input type="range" min="10" max="50" value={speed} onChange={e=>setSpeed(+e.target.value)}/><label>UPSTOX QUOTE WORKER URL</label><input type="url" placeholder="https://your-worker.your-subdomain.workers.dev" value={apiUrl} onChange={e=>setApiUrl(e.target.value)} /><button className="outline-btn" onClick={()=>{localStorage.setItem("radarQuotesApi",apiUrl.trim());setFeedState(apiUrl.trim()?"CONNECTING":"NOT CONNECTED")}}>Save quote connection</button><p className="settings-note">Feed: {feedState}{lastUpdated?" • Updated "+lastUpdated:""}. Follow the Cloudflare Worker setup guide in the repository. Keep your Upstox token only in Cloudflare Worker Secrets — never paste it here.</p></aside></div>}
  </div>
 }
 createRoot(document.getElementById('root')).render(<App/>)
