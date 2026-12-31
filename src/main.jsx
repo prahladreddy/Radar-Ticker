@@ -1,6 +1,6 @@
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
-import { Activity, CloudSun, Clock3, Cricket, Gauge, Maximize2, Moon, Settings2, Sun, TrendingUp, Wifi, X } from 'lucide-react'
+import { Activity, Clock3, Gauge, Maximize2, Settings2, Wifi, X } from 'lucide-react'
 import './style.css'
 
 const initialMarkets = [
@@ -20,7 +20,6 @@ function App(){
  useEffect(()=>{const t=setInterval(()=>setNow(new Date()),1000);return()=>clearInterval(t)},[])
  useEffect(()=>{document.documentElement.style.setProperty('--glow',brightness/100);},[brightness])
  const time=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false}), date=now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
- const active=modes.find(m=>m.id===mode)
  const toggleFullscreen=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();setFullscreen(!fullscreen)}
  const ticker=mode==='markets'?'NIFTY 50  +0.62%     SENSEX  +0.48%     SILVER ETF  +1.84%     RELIANCE  -0.21%     ':mode==='custom'?message+'     ':'RADAR TICKER     LIVE-STYLE INFORMATION DISPLAY     '
  return <div className="app">
