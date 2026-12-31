@@ -7,6 +7,7 @@ const initialMarkets = [
   { name: 'NIFTY 50', symbol: 'NIFTY', price: '26,184.30', change: '+0.62%', up: true, points: [8,10,9,13,12,17,15,19,18,23,21,27,25,29,31] },
   { name: 'SENSEX', symbol: 'SENSEX', price: '85,612.40', change: '+0.48%', up: true, points: [7,9,8,11,10,14,13,16,15,19,18,22,21,24,26] },
   { name: 'SILVER ETF', symbol: 'SILVER', price: '₹ 212.35', change: '+1.84%', up: true, points: [5,7,6,9,8,12,11,15,14,18,17,22,21,25,30] },
+  { name: 'ORAVEL STAYS (OYO)', symbol: 'PRISMOYO', price: '₹ 16.40', change: '30 DEC CLOSE', up: true, points: [8,10,9,12,11,14,13,16,15,18,17,20,19,22,24] },
   { name: 'RELIANCE', symbol: 'RELIANCE', price: '1,548.20', change: '-0.21%', up: false, points: [25,23,24,21,22,18,20,16,17,14,15,12,13,10,11] },
 ]
 const modes = [{id:'markets',label:'Markets',icon:Activity},{id:'clock',label:'Clock & weather',icon:Clock3},{id:'cricket',label:'Cricket',icon:Gauge},{id:'custom',label:'Custom ticker',icon:Settings2}]
@@ -21,7 +22,7 @@ function App(){
  useEffect(()=>{document.documentElement.style.setProperty('--glow',brightness/100);},[brightness])
  const time=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',hour12:false}), date=now.toLocaleDateString('en-IN',{weekday:'short',day:'2-digit',month:'short'}).toUpperCase()
  const toggleFullscreen=()=>{if(!document.fullscreenElement)document.documentElement.requestFullscreen?.();else document.exitFullscreen?.();setFullscreen(!fullscreen)}
- const ticker=mode==='markets'?'NIFTY 50  +0.62%     SENSEX  +0.48%     SILVER ETF  +1.84%     RELIANCE  -0.21%     ':mode==='custom'?message+'     ':'RADAR TICKER     LIVE-STYLE INFORMATION DISPLAY     '
+ const ticker=mode==='markets'?'NIFTY 50  +0.62%     SENSEX  +0.48%     SILVER ETF  +1.84%     ORAVEL STAYS (PRISMOYO)  ₹16.40*     RELIANCE  -0.21%     ':mode==='custom'?message+'     ':'RADAR TICKER     LIVE-STYLE INFORMATION DISPLAY     '
  return <div className="app">
   <header className="topbar"><a className="brand" href="#home"><span className="brand-dot"/> radar<span className="brand-green">.</span></a><div className="top-actions"><span className="status"><i/> DISPLAY ONLINE</span><button className="icon-btn" onClick={()=>setSettings(true)} aria-label="Settings"><Settings2 size={19}/></button></div></header>
   <main id="home">
@@ -43,12 +44,12 @@ function App(){
    </section>
    <section className="mode-section"><div className="section-heading"><div><div className="eyebrow">MAKE IT YOURS</div><h2>Choose your display</h2></div><span className="hint">SELECT A MODE</span></div>
     <div className="mode-grid">{modes.map(({id,label,icon:Icon})=><button key={id} className={'mode-card '+(mode===id?'selected':'')} onClick={()=>setMode(id)}><span className="mode-icon"><Icon size={19}/></span><span>{label}</span><span className="mode-arrow">↗</span></button>)}</div>
-    {mode==='markets'&&<div className="market-grid">{watch.map(item=><div className="market-card" key={item.symbol}><div className="market-card-head"><span>{item.name}</span><span className={item.up?'green':'red'}>{item.change}</span></div><strong>{item.price}</strong><Sparkline points={item.points} down={!item.up}/></div>)}</div>}
+    {mode==='markets'&&<div className="market-grid">{watch.map(item=><div className="market-card" key={item.symbol}><div className="market-card-head"><span>{item.name}</span><span className={item.symbol==='PRISMOYO'?'quote-date':item.up?'green':'red'}>{item.change}</span></div><strong>{item.price}</strong>{item.symbol==='PRISMOYO'&&<div className="quote-note">LAST CLOSE • 30 DEC 2026</div>}<Sparkline points={item.points} down={!item.up}/></div>)}</div>}
     {mode==='custom'&&<div className="custom-input"><label htmlFor="ticker-message">SCROLLING MESSAGE</label><input id="ticker-message" value={message} maxLength={42} onChange={e=>setMessage(e.target.value.toUpperCase())}/></div>}
    </section>
    <section className="features"><div><span className="eyebrow">BUILT FOR YOUR ROUTINE</span><h2>Quietly useful.<br/>Always in view.</h2></div><div className="feature-list"><div><span>01</span><b>Pixel-perfect aesthetic</b><p>Dot-matrix texture, restrained glow and high-contrast colour.</p></div><div><span>02</span><b>One-tap display modes</b><p>Switch between markets, clock, cricket and custom messages.</p></div><div><span>03</span><b>Made for every screen</b><p>Responsive layout with a distraction-free fullscreen view.</p></div></div></section>
   </main>
-  <footer><a className="brand" href="#home">radar<span className="brand-green">.</span></a><span>YOUR WORLD, ON ONE DISPLAY.</span><span>MARKET VALUES SHOWN ARE DEMO DATA.</span></footer>
+  <footer><a className="brand" href="#home">radar<span className="brand-green">.</span></a><span>YOUR WORLD, ON ONE DISPLAY.</span><span>OTHER MARKET VALUES ARE DEMO DATA • ORAVEL IS LAST CLOSE.</span></footer>
   {settings&&<div className="scrim" onClick={()=>setSettings(false)}><aside className="settings" onClick={e=>e.stopPropagation()}><div className="settings-head"><div><span className="eyebrow">PREFERENCES</span><h2>Display settings</h2></div><button className="icon-btn" onClick={()=>setSettings(false)}><X size={19}/></button></div><label>BRIGHTNESS <b>{brightness}%</b></label><input type="range" min="20" max="100" value={brightness} onChange={e=>setBrightness(+e.target.value)}/><div className="setting-row"><div><b>Night dimming</b><small>Dim the display for a softer evening look.</small></div><button className={'toggle '+(night?'on':'')} onClick={()=>setNight(!night)}><span/></button></div><label>SCROLL SPEED</label><input type="range" min="10" max="50" value={speed} onChange={e=>setSpeed(+e.target.value)}/><p className="settings-note">Market, cricket and weather values are illustrative demo data. Connect an authorised data provider to enable live feeds.</p></aside></div>}
  </div>
 }
